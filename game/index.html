@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pinehearth Valley — a colony survival sim</title>
+<style>
+  :root{
+    --ink:#2b2118; --paper:#f3e9d2; --panel:#fffaf0; --line:#c9b48a;
+    --accent:#b3541e; --good:#3e7d3a; --bad:#b3352b;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background:#241a12; font-family:Georgia,'Times New Roman',serif; color:var(--ink);
+       display:flex; flex-direction:column; align-items:center; min-height:100vh;}
+  #topbar{width:1448px; max-width:98vw; display:flex; align-items:center; gap:10px;
+          background:var(--paper); border:2px solid var(--line); border-top:none;
+          padding:6px 12px; border-radius:0 0 10px 10px;}
+  #topbar .title{font-weight:bold; font-size:19px; letter-spacing:.5px; color:var(--accent); margin-right:4px;}
+  .chip{background:var(--panel); border:1.5px solid var(--line); border-radius:14px;
+        padding:2px 10px; font-size:14.5px; white-space:nowrap;}
+  .chip b{font-size:15.5px;}
+  .chip.low b{color:var(--bad);}
+  #clock{font-weight:bold;}
+  #speedbox{margin-left:auto; display:flex; gap:4px; align-items:center;}
+  #speedbox button{font-family:inherit; font-size:14px; padding:2px 9px; cursor:pointer;
+        background:var(--panel); border:1.5px solid var(--line); border-radius:8px;}
+  #speedbox button.on{background:var(--accent); color:#fff; border-color:var(--accent);}
+  #stage{width:1448px; max-width:98vw; display:flex; gap:8px; margin-top:8px; position:relative;}
+  #mapwrap{position:relative; width:1200px; height:760px; flex:none;}
+  canvas{display:block; border:2px solid #120d08; border-radius:6px; background:#79a85b;}
+  #side{width:236px; flex:none; background:var(--paper); border:2px solid var(--line);
+        border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:8px; max-height:760px;}
+  #side h3{font-size:14px; color:var(--accent); letter-spacing:.4px;}
+  #colonist-list{display:flex; flex-direction:column; gap:5px; overflow-y:auto;}
+  .crow{background:var(--panel); border:1.5px solid var(--line); border-radius:8px; padding:4px 7px;
+        cursor:pointer; font-size:13px;}
+  .crow.sel{border-color:var(--accent); box-shadow:0 0 0 1.5px var(--accent);}
+  .crow .nm{font-weight:bold; font-size:13.5px;}
+  .crow .job{color:#6d5b3f; font-size:12px;}
+  .bar{height:5px; background:#e4d7ba; border-radius:3px; margin-top:2px; overflow:hidden;}
+  .bar i{display:block; height:100%;}
+  #detail{background:var(--panel); border:1.5px solid var(--line); border-radius:8px; padding:7px; font-size:13px; min-height:118px;}
+  #detail .nm{font-weight:bold; font-size:15px;}
+  #detail button{font-family:inherit; font-size:12px; margin:3px 2px 0 0; padding:2px 7px; cursor:pointer;
+        background:#f7efdb; border:1.5px solid var(--line); border-radius:7px;}
+  #detail button.on{background:var(--good); color:#fff; border-color:var(--good);}
+  #log{font-size:12px; line-height:1.5; overflow-y:auto; flex:1; min-height:60px;
+       background:#efe3c8; border:1.5px solid var(--line); border-radius:8px; padding:5px 7px;}
+  #buildbar{width:1448px; max-width:98vw; margin-top:8px; display:flex; align-items:flex-start; gap:8px;}
+  #buildtoggle{font-family:inherit; font-size:16px; font-weight:bold; padding:9px 18px; cursor:pointer;
+       background:var(--accent); color:#fff; border:2px solid #8a3f14; border-radius:9px;}
+  #buildmenu{position:absolute; left:10px; right:10px; bottom:10px; z-index:4; display:none;
+       gap:8px; flex-wrap:wrap; background:rgba(36,26,18,.85); padding:9px; border-radius:10px;}
+  #buildmenu.open{display:flex;}
+  .bcard{width:178px; background:var(--panel); border:2px solid var(--line); border-radius:9px;
+         padding:7px 9px; cursor:pointer; font-size:12.5px;}
+  .bcard:hover{border-color:var(--accent);}
+  .bcard.sel{border-color:var(--accent); box-shadow:0 0 0 2px var(--accent);}
+  .bcard .bn{font-weight:bold; font-size:14.5px;}
+  .bcard .cost{color:var(--accent); font-weight:bold; margin:2px 0;}
+  .bcard .bd{color:#5c4c33; line-height:1.35;}
+  #hintline{width:1448px; max-width:98vw; color:#cdbd97; font-size:12.5px; padding:5px 2px 12px;}
+  #banner{position:absolute; inset:0; display:none; align-items:center; justify-content:center;
+          background:rgba(20,12,6,.55); z-index:5; border-radius:6px;}
+  #banner .card{background:var(--paper); border:3px solid var(--accent); border-radius:14px;
+          padding:26px 40px; text-align:center; max-width:560px;}
+  #banner h1{color:var(--accent); font-size:34px; margin-bottom:8px;}
+  #banner p{font-size:16px; line-height:1.5;}
+</style>
+</head>
+<body>
+  <div id="topbar">
+    <span class="title">🏕️ Pinehearth Valley</span>
+    <span class="chip" id="chip-wood">🪵 Wood <b>0</b></span>
+    <span class="chip" id="chip-stone">🪨 Stone <b>0</b></span>
+    <span class="chip" id="chip-grain">🌾 Grain <b>0</b></span>
+    <span class="chip" id="chip-planks">🪚 Planks <b>0</b></span>
+    <span class="chip" id="chip-meals">🍲 Meals <b>0</b></span>
+    <span class="chip" id="chip-folk">🧑‍🌾 <b>0</b> settlers</span>
+    <span class="chip" id="clock">🌸 Day 1 · Spring</span>
+    <span id="speedbox">
+      <button data-speed="0">⏸</button><button data-speed="1" class="on">▶</button><button data-speed="2">▶▶</button><button data-speed="4">▶▶▶</button>
+    </span>
+  </div>
+  <div id="stage">
+    <div id="mapwrap">
+      <canvas id="map" width="1200" height="760"></canvas>
+      <div id="buildmenu"></div>
+      <div id="banner"><div class="card"><h1 id="banner-title"></h1><p id="banner-text"></p></div></div>
+    </div>
+    <div id="side">
+      <h3>SETTLERS</h3>
+      <div id="colonist-list"></div>
+      <div id="detail"><span style="color:#6d5b3f">Click a settler on the map or in the list to see their needs and set their job.</span></div>
+      <h3>VALLEY LOG</h3>
+      <div id="log"></div>
+    </div>
+  </div>
+  <div id="buildbar">
+    <button id="buildtoggle">🔨 Build</button>
+  </div>
+  <div id="hintline">Click a pine tree to mark it for chopping · click a boulder to mark it for mining · Build menu places buildings · Space pauses · 1/2/3 set speed · Winter comes on Day 31 — stockpile food!</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
